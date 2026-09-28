@@ -26,10 +26,6 @@ vite.config.ts.timestamp-*
 # Secrets — service-account keys (never commit)
 /firebase/*.json
 
-# Local Firebase config — commit firebase.json.example instead
-/firebase.json
-/.firebase
-
 # Personal agent / IDE / tool config
 /.claude
 /.idea
