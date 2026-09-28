@@ -1,7 +1,10 @@
 .gcloudignore
 .git
-frontend/
+.claude
+.idea
 firebase/
-firebase.json
 *.md
 node_modules/
+**/dist/
+**/build/
+**/.svelte-kit/
