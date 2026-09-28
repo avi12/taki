@@ -104,6 +104,16 @@ export function createStaticRequestHandler(
       return;
     }
 
-    createReadStream(filePath).pipe(response);
+    const fileStream = createReadStream(filePath);
+    fileStream.on("error", error => {
+      console.error(`Failed to read ${filePath}`, error);
+
+      if (!response.headersSent) {
+        response.writeHead(500, { "Content-Type": CONTENT_TYPES[".txt"] });
+      }
+
+      response.end();
+    });
+    fileStream.pipe(response);
   };
 }
