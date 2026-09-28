@@ -1,4 +1,5 @@
 import { GameRoom } from "./game.js";
+import { createStaticRequestHandler } from "./static.js";
 import {
   type ClientMessage,
   type ServerMessage,
@@ -10,7 +11,10 @@ import { createServer } from "node:http";
 import { WebSocketServer, WebSocket } from "ws";
 
 const PORT = parseInt(process.env.PORT ?? "8080");
+const STATIC_DIRECTORY = process.env.STATIC_DIRECTORY ?? "static";
 const SERVER_BUILD_ID = process.env.K_REVISION ?? crypto.randomUUID();
+
+const serveStaticRequest = createStaticRequestHandler(STATIC_DIRECTORY);
 
 const httpServer = createServer((req, res) => {
   if (req.url === "/health") {
@@ -28,8 +32,7 @@ const httpServer = createServer((req, res) => {
     return;
   }
 
-  res.writeHead(404);
-  res.end();
+  void serveStaticRequest(req, res);
 });
 
 const wss = new WebSocketServer({ server: httpServer });
