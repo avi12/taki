@@ -37,6 +37,36 @@ async function findFile(filePath: string): Promise<Stats | null> {
   }
 }
 
+type ServableFile = {
+  filePath: string;
+  stats: Stats;
+};
+
+async function findRequestedFile(rootDirectory: string, pathname: string): Promise<ServableFile | null> {
+  let decodedPathname: string;
+  try {
+    decodedPathname = decodeURIComponent(pathname);
+  } catch {
+    return null;
+  }
+
+  const filePath = resolve(rootDirectory, `.${decodedPathname}`);
+  const isInsideRoot = filePath === rootDirectory || filePath.startsWith(rootDirectory + sep);
+  if (!isInsideRoot) {
+    return null;
+  }
+
+  const stats = await findFile(filePath);
+  if (!stats) {
+    return null;
+  }
+
+  return {
+    filePath,
+    stats
+  };
+}
+
 export function createStaticRequestHandler(
   staticDirectory: string
 ): (request: IncomingMessage, response: ServerResponse) => Promise<void> {
@@ -52,12 +82,10 @@ export function createStaticRequestHandler(
     }
 
     const { pathname } = new URL(request.url ?? "/", "http://localhost");
-    const requestedPath = resolve(rootDirectory, `.${decodeURIComponent(pathname)}`);
-    const isInsideRoot = requestedPath === rootDirectory || requestedPath.startsWith(rootDirectory + sep);
-    const requestedFile = isInsideRoot ? await findFile(requestedPath) : null;
+    const requestedFile = await findRequestedFile(rootDirectory, pathname);
 
-    const filePath = requestedFile ? requestedPath : indexFilePath;
-    const fileStats = requestedFile ?? await findFile(indexFilePath);
+    const filePath = requestedFile?.filePath ?? indexFilePath;
+    const fileStats = requestedFile?.stats ?? await findFile(indexFilePath);
     if (!fileStats) {
       response.writeHead(404, { "Content-Type": CONTENT_TYPES[".txt"] });
       response.end("Not found");

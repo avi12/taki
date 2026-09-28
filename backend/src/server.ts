@@ -32,7 +32,13 @@ const httpServer = createServer((req, res) => {
     return;
   }
 
-  void serveStaticRequest(req, res);
+  serveStaticRequest(req, res).catch(() => {
+    if (!res.headersSent) {
+      res.writeHead(500, { "Content-Type": "text/plain" });
+    }
+
+    res.end("Internal server error");
+  });
 });
 
 const wss = new WebSocketServer({ server: httpServer });
