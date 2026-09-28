@@ -31,7 +31,7 @@ Taki is a fast, colorful shedding-type card game. This is a from-scratch **real-
 
 | Layer | Technology |
 | --- | --- |
-| **Frontend** | Svelte 5 / SvelteKit · TypeScript · Vite · deployed to **Firebase Hosting** |
+| **Frontend** | Svelte 5 / SvelteKit · TypeScript · Vite · built into the backend image |
 | **Backend** | Node.js WebSocket server (`ws`) · TypeScript · Docker · deployed to **GCP Cloud Run** |
 | **Shared** | `@taki/shared` workspace package (types shared by both) |
 | **Tooling** | pnpm workspaces · ESLint · oxlint · Stylelint |
@@ -39,17 +39,14 @@ Taki is a fast, colorful shedding-type card game. This is a from-scratch **real-
 ## Architecture
 
 ```
-┌──────────────┐        HTTPS          ┌───────────────────────┐
-│   Browser    │  ◀──── static ─────    │  Firebase Hosting     │
-│  (SvelteKit) │        assets          │  (static site)        │
-│              │                        └───────────────────────┘
-│              │        WSS (game state, moves)
-│              │  ◀──────────────────▶  ┌───────────────────────┐
-└──────────────┘                        │  GCP Cloud Run        │
-                                        │  ws server            │
-                                        │  (taki-backend)       │
-                                        └───────────────────────┘
+┌──────────────┐                        ┌───────────────────────┐
+│   Browser    │  ◀── page + assets ──▶ │  GCP Cloud Run        │
+│  (SvelteKit) │                        │  taki-backend         │
+│              │  ◀── WSS: game state ─▶│  ws server + static   │
+└──────────────┘                        └───────────────────────┘
 ```
+
+One service answers both: the same origin serves the static site and upgrades to the WebSocket, so the client derives `wss://` from the page it was loaded from.
 
 The server holds authoritative game state per room; clients send intents (play card / draw) and render the state the server broadcasts back.
 
@@ -61,14 +58,10 @@ The server holds authoritative game state per room; clients send intents (play c
 # 1. Install dependencies (from the repo root — this is a pnpm workspace)
 pnpm install
 
-# 2. Point the frontend at a WebSocket server.
-#    For local dev, run the backend and use its local URL:
-echo "VITE_WS_URL=ws://localhost:8080" > frontend/.env
-
-# 3. Start the backend (WebSocket server on :8080)
+# 2. Start the backend (WebSocket server on :8080)
 pnpm --filter taki-backend dev
 
-# 4. In a second terminal, start the frontend (Vite on :5174)
+# 3. In a second terminal, start the frontend (Vite on :5174)
 pnpm --filter taki dev
 ```
 
@@ -78,27 +71,22 @@ Open the printed local URL, create a room, and share the link (or open a second 
 
 ```
 taki/
-├── frontend/        SvelteKit app  →  Firebase Hosting
-├── backend/         ws server      →  GCP Cloud Run  (Dockerfile, deploy.sh)
+├── frontend/        SvelteKit app  →  built into the image as ./static
+├── backend/         ws server + static file server  →  GCP Cloud Run  (Dockerfile, deploy.sh)
 ├── shared/          @taki/shared   →  types shared by frontend + backend
-├── firebase.json    Firebase Hosting config
-├── .firebaserc      Firebase project id
 └── pnpm-workspace.yaml
 ```
 
 ## Deployment
 
-Both halves deploy independently. See **[CONTRIBUTING.md](CONTRIBUTING.md#deploying)** for the full step-by-step, including one-time **Google Cloud Platform** setup (enabling APIs, `gcloud` auth, Cloud Run, Cloud Build). In short:
+Frontend and backend ship together as a single Cloud Run service. See **[CONTRIBUTING.md](CONTRIBUTING.md#deploying)** for the full step-by-step, including one-time **Google Cloud Platform** setup (enabling APIs, `gcloud` auth, Cloud Run, Cloud Build). In short:
 
 ```sh
-# Backend → GCP Cloud Run (builds a Docker image via Cloud Build, deploys to Cloud Run)
-bash backend/deploy.sh
-
-# Frontend → Firebase Hosting (lints, type-checks, builds, deploys)
-cd frontend && pnpm run deploy
+# Lints, type-checks, builds the site, then builds the image via Cloud Build and deploys it
+cd frontend && pnpm deploy:app
 ```
 
-> If the backend's Cloud Run URL changes, update `VITE_WS_URL` in `frontend/.env` and redeploy the frontend.
+> The deployed app derives its WebSocket URL from its own origin, so a new Cloud Run URL needs no config change. `VITE_WS_URL` is a dev-only override.
 
 ## Contributing
 
@@ -108,7 +96,7 @@ Contributions are welcome! Please read **[CONTRIBUTING.md](CONTRIBUTING.md)** fo
 
 - **The game of Taki** — created and published by **[Shafir Games Ltd.](https://www.shafirgames.co.il)** Taki is their registered trademark (see the disclaimer below).
 - Built with **[Svelte](https://svelte.dev)** / **[SvelteKit](https://svelte.dev/docs/kit)**, **[Vite](https://vite.dev)**, and the **[`ws`](https://github.com/websockets/ws)** WebSocket library.
-- Hosted on **[Firebase Hosting](https://firebase.google.com/products/hosting)** and **[Google Cloud Run](https://cloud.google.com/run)**.
+- Hosted on **[Google Cloud Run](https://cloud.google.com/run)**.
 
 ### ⚖️ Trademark disclaimer
 

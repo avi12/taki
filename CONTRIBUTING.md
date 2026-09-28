@@ -1,7 +1,7 @@
 # Contributing to Taki
 
 Thanks for your interest in improving Taki! This guide covers the development
-workflow, code style, and how to deploy the two halves of the app.
+workflow, code style, and how to deploy the app.
 
 > By contributing you agree that your contributions are licensed under the
 > project's [MIT License](LICENSE).
@@ -10,14 +10,12 @@ workflow, code style, and how to deploy the two halves of the app.
 
 - [Node.js](https://nodejs.org) 22+
 - [pnpm](https://pnpm.io) 10+ (`corepack enable` will provide it)
-- For backend deploys: the [`gcloud` CLI](https://cloud.google.com/sdk/docs/install)
-- For frontend deploys: the Firebase CLI (bundled as the `firebase-tools` dev dependency)
+- For deploys: the [`gcloud` CLI](https://cloud.google.com/sdk/docs/install)
 
 ## Local development
 
 ```sh
 pnpm install                                   # from the repo root (pnpm workspace)
-echo "VITE_WS_URL=ws://localhost:8080" > frontend/.env
 
 pnpm --filter taki-backend dev                 # WebSocket server on :8080
 pnpm --filter taki dev                         # Vite dev server on :5174 (second terminal)
@@ -28,7 +26,7 @@ The three workspace packages:
 | Package | Path | Role |
 | --- | --- | --- |
 | `taki` | `frontend/` | SvelteKit UI |
-| `taki-backend` | `backend/` | `ws` game server |
+| `taki-backend` | `backend/` | `ws` game server, and the static file server for the built UI |
 | `@taki/shared` | `shared/` | shared TypeScript types |
 
 If you change `shared/`, rebuild it (`pnpm --filter @taki/shared build`) so the
@@ -55,9 +53,9 @@ pnpm --filter taki lint            # eslint
 
 ## Deploying
 
-The app deploys as two independent pieces: the **backend** to Google Cloud Run
-and the **frontend** to Firebase Hosting. The maintainer's live setup uses GCP
-project `studio-1414464010-d19f1` — if you fork this, substitute your own project
+The app deploys as **one Cloud Run service** that serves both the built site and
+the WebSocket. The maintainer's live setup uses GCP project
+`studio-1414464010-d19f1` — if you fork this, substitute your own project
 throughout.
 
 ### One-time Google Cloud Platform setup
@@ -84,60 +82,45 @@ throughout.
      containerregistry.googleapis.com
    ```
 
-4. **Point the deploy scripts at your project.** Edit the identifiers in:
-   - [`backend/deploy.sh`](backend/deploy.sh) — `PROJECT_ID`, `REGION`, `SERVICE_NAME`
-   - [`.firebaserc`](.firebaserc) — your Firebase project id (a Firebase project
-     is a GCP project with Firebase enabled; you can reuse the same one)
+4. **Point the deploy script at your project.** Edit the identifiers in
+   [`backend/deploy.sh`](backend/deploy.sh) — `PROJECT_ID`, `ACCOUNT`, `REGION`,
+   `SERVICE_NAME`.
 
-### Backend → Cloud Run
+### App → Cloud Run
 
 ```sh
-bash backend/deploy.sh
+cd frontend && pnpm deploy:app
 ```
 
-This script (run from the repo root):
+This lints, type-checks and builds the site, then runs
+[`backend/deploy.sh`](backend/deploy.sh), which:
 
 1. Uses **Cloud Build** to build the Docker image defined by
    [`backend/Dockerfile`](backend/Dockerfile) (multi-stage: builds all three
-   workspace packages, then ships only the backend + its prod deps).
+   workspace packages, copies `frontend/build` into the runtime image as
+   `./static`, and ships the backend + its prod deps).
 2. Pushes the image to **Container Registry** (`gcr.io/<PROJECT_ID>/taki-backend`).
 3. Deploys it to **Cloud Run** in `europe-west1`, `--allow-unauthenticated`, port
    `8080`, with `min/max-instances 1` (a single always-on instance keeps
    in-memory game rooms alive and avoids cold starts).
 
-When it finishes it prints the **Service URL**. If that URL changed, update the
-frontend to match (next section).
+When it finishes it prints the **Service URL** — that URL is the app.
 
-### Frontend → Firebase Hosting
+The server serves the site from `STATIC_DIRECTORY` (default `static`): unknown
+paths fall back to `index.html`, responses are `no-cache` except under
+`/_app/immutable/`, which is cached for a year. The client derives its
+`wss://` URL from the page's own origin, so a changed service URL needs no
+rebuild. `VITE_WS_URL` in `frontend/.env` is a dev-only override and must stay
+unset for a release — Vite bakes it into the bundle.
 
-1. Create your local Firebase Hosting config from the template (the real
-   `firebase.json` is gitignored) and set your Hosting **site id**:
-
-   ```sh
-   cp firebase.json.example firebase.json   # then edit "site" to your site id
-   ```
-
-2. Set the backend WebSocket URL the built app will connect to:
-
-   ```sh
-   # frontend/.env  — note wss:// (secure) for the deployed Cloud Run URL
-   echo "VITE_WS_URL=wss://<your-cloud-run-service-url>" > frontend/.env
-   ```
-
-3. Deploy:
-
-   ```sh
-   cd frontend && pnpm run deploy
-   ```
-
-   This lints, type-checks, builds the static site, and pushes it to Firebase
-   Hosting. The version number shown in the UI is bumped automatically on deploy.
+Two things the build context must get right (see [`.gcloudignore`](.gcloudignore)):
+`frontend/` has to reach Cloud Build (the image builds it), and `firebase/` —
+the service-account key — must not.
 
 ### Deploy checklist
 
-- [ ] Backend deployed; note the Service URL
-- [ ] `frontend/.env` `VITE_WS_URL` matches the current backend URL (use `wss://`)
-- [ ] Frontend deployed
+- [ ] `pnpm deploy:app` finished; note the Service URL
+- [ ] Open the Service URL: the app renders and the console is clean (that proves the same-origin socket connected)
 - [ ] Smoke-test the live site: create a room, join from a second tab, play a card
 
 > **Note:** the repo also contains a [`fly.toml`](fly.toml) from an earlier
