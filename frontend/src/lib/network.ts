@@ -29,10 +29,19 @@ const JOIN_TIMEOUT_MS          = 15_000;
 const MAX_RECONNECT_DELAY_MS   = 10_000;
 const RECONNECT_MODAL_DELAY_MS = 2_000;
 const RECONNECT_BASE_DELAY_MS  = 1_000;
-const DEFAULT_WS_URL           = "ws://localhost:8080";
+const DEVELOPMENT_WS_URL       = "ws://localhost:8080";
 
-function getWebSocketUrl() {
-  return import.meta.env.VITE_WS_URL ?? DEFAULT_WS_URL;
+function getWebSocketUrl(): string {
+  if (import.meta.env.VITE_WS_URL) {
+    return import.meta.env.VITE_WS_URL;
+  }
+
+  if (import.meta.env.DEV) {
+    return DEVELOPMENT_WS_URL;
+  }
+
+  const { host, protocol } = location;
+  return `${protocol === "https:" ? "wss:" : "ws:"}//${host}`;
 }
 
 // ── GameNetwork ───────────────────────────────────────────────────────────────
