@@ -32,5 +32,4 @@ gcloud run deploy "$SERVICE_NAME" \
   --account "$ACCOUNT"
 
 echo ""
-echo "Deployed. Copy the service URL above and set it in frontend/.env:"
-echo "  VITE_WS_URL=wss://<your-service-url>"
+echo "Deployed. The service URL above serves the app and its WebSocket."
