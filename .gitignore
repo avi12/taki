@@ -1,7 +1,7 @@
 node_modules/
 
 # Output
-.output
+.output/
 .vercel
 .netlify
 .wrangler
@@ -27,6 +27,6 @@ vite.config.ts.timestamp-*
 /firebase/*.json
 
 # Personal agent / IDE / tool config
-/.claude
-/.idea
-/.fallow
+/.claude/
+/.idea/
+/.fallow/
