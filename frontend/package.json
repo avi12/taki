@@ -7,14 +7,14 @@
   "scripts": {
     "dev": "vite dev --port 5174",
     "build": "vite build",
-    "deploy:app": "pnpm lint:all && pnpx fallow fix --yes && pnpm build && bash ../backend/deploy.sh",
+    "deploy:app": "bun run lint:all && bunx fallow fix --yes && bun run build && bash ../backend/deploy.sh",
     "preview": "vite preview",
     "prepare": "svelte-kit sync || echo ''",
     "check": "svelte-kit sync && svelte-check",
     "check:watch": "svelte-kit sync && svelte-check --watch",
     "lint": "eslint --fix",
     "stylelint": "stylelint \"src/**/*.{svelte,css}\" --fix",
-    "lint:all": "pnpm -w lint && pnpm lint && pnpm check && pnpm stylelint"
+    "lint:all": "bun run --cwd .. lint && bun run lint && bun run check && bun run stylelint"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

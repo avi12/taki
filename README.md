@@ -34,7 +34,7 @@ Taki is a fast, colorful shedding-type card game. This is a from-scratch **real-
 | **Frontend** | Svelte 5 / SvelteKit · TypeScript · Vite · built into the backend image |
 | **Backend** | Node.js WebSocket server (`ws`) · TypeScript · Docker · deployed to **GCP Cloud Run** |
 | **Shared** | `@taki/shared` workspace package (types shared by both) |
-| **Tooling** | pnpm workspaces · ESLint · oxlint · Stylelint |
+| **Tooling** | Bun workspaces · ESLint · oxlint · Stylelint |
 
 ## Architecture
 
@@ -52,17 +52,17 @@ The server holds authoritative game state per room; clients send intents (play c
 
 ## Getting started (local development)
 
-**Prerequisites:** [Node.js](https://nodejs.org) 22+ and [pnpm](https://pnpm.io) 10+.
+**Prerequisites:** [Node.js](https://nodejs.org) 22+ and [Bun](https://bun.com) 1.4.5.
 
 ```sh
-# 1. Install dependencies (from the repo root — this is a pnpm workspace)
-pnpm install
+# 1. Install dependencies (from the repo root — this is a Bun workspace)
+bun install
 
 # 2. Start the backend (WebSocket server on :8080)
-pnpm --filter taki-backend dev
+bun run --filter taki-backend dev
 
 # 3. In a second terminal, start the frontend (Vite on :5174)
-pnpm --filter taki dev
+bun run --filter taki dev
 ```
 
 Open the printed local URL, create a room, and share the link (or open a second tab) to play against yourself.
@@ -74,7 +74,7 @@ taki/
 ├── frontend/        SvelteKit app  →  built into the image as ./static
 ├── backend/         ws server + static file server  →  GCP Cloud Run  (Dockerfile, deploy.sh)
 ├── shared/          @taki/shared   →  types shared by frontend + backend
-└── pnpm-workspace.yaml
+└── bun.lock
 ```
 
 ## Deployment
@@ -83,7 +83,7 @@ Frontend and backend ship together as a single Cloud Run service. See **[CONTRIB
 
 ```sh
 # Lints, type-checks, builds the site, then builds the image via Cloud Build and deploys it
-cd frontend && pnpm deploy:app
+cd frontend && bun run deploy:app
 ```
 
 > The deployed app derives its WebSocket URL from its own origin, so a new Cloud Run URL needs no config change. `VITE_WS_URL` is a dev-only override.

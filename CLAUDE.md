@@ -8,11 +8,10 @@ A real-time multiplayer implementation of Taki, the Israeli card game. Players c
 - **Backend**: Node.js WebSocket server (`ws`), TypeScript, containerized and deployed to **GCP Cloud Run** (`taki-backend`, project `studio-1414464010-d19f1`)
 - **Shared**: `@taki/shared` workspace package for types shared between frontend and backend
 - **One service serves both**: the Cloud Run service serves the built site and the WebSocket on the same origin. `backend/src/static.ts` handles static files — SPA fallback to `index.html`, `no-cache` by default, `immutable` under `/_app/immutable/` — mounted after `/health` and `/logs`, reading `STATIC_DIRECTORY` (default `static`)
-- **Deploy**: `pnpm deploy:app` from `frontend/` — lints, type-checks, builds the site, then runs `backend/deploy.sh`, which builds the Docker image via Cloud Build (the image builds the frontend itself and copies `frontend/build` to `./static`), pushes to GCR, and deploys to Cloud Run
+- **Deploy**: `bun run deploy:app` from `frontend/` — lints, type-checks, builds the site, then runs `backend/deploy.sh`, which builds the Docker image via Cloud Build (the image builds the frontend itself and copies `frontend/build` to `./static`), pushes to GCR, and deploys to Cloud Run
   - Requires **Cloud Build API** and **Cloud Run API** enabled in GCP project `studio-1414464010-d19f1`
-  - Never name a root script plainly `deploy` — it shadows pnpm's built-in `deploy` that the Dockerfile uses to prune the backend
   - `.gcloudignore` must let `frontend/` (including its `.env`, whose values Vite bakes in) reach the build context, and must exclude `firebase/`, which holds the service-account key
-  - The root `.npmrc` sets `inject-workspace-packages=true`; after changing it, run `pnpm install` from the repo root to regenerate the lockfile before deploying
+  - After changing dependencies, run `bun install` from the repo root to update `bun.lock` before deploying
 - **Socket URL**: the client derives `wss://` from `location`; `VITE_WS_URL` is a dev-only override and must stay unset in a release
 
 ---
@@ -30,7 +29,7 @@ Players are identified server-side by a `storageId` (a UUID generated once per b
 
 # Code Style
 
-- Use `pnpm`.
+- Use `bun`.
 - Use early returns.
 - Use `async`/`await` whenever possible.
 - Minimize indentations.

@@ -9,16 +9,16 @@ workflow, code style, and how to deploy the app.
 ## Prerequisites
 
 - [Node.js](https://nodejs.org) 22+
-- [pnpm](https://pnpm.io) 10+ (`corepack enable` will provide it)
+- [Bun](https://bun.com) 1.4.5
 - For deploys: the [`gcloud` CLI](https://cloud.google.com/sdk/docs/install)
 
 ## Local development
 
 ```sh
-pnpm install                                   # from the repo root (pnpm workspace)
+bun install                                   # from the repo root (Bun workspace)
 
-pnpm --filter taki-backend dev                 # WebSocket server on :8080
-pnpm --filter taki dev                         # Vite dev server on :5174 (second terminal)
+bun run --filter taki-backend dev                 # WebSocket server on :8080
+bun run --filter taki dev                         # Vite dev server on :5174 (second terminal)
 ```
 
 The three workspace packages:
@@ -29,14 +29,14 @@ The three workspace packages:
 | `taki-backend` | `backend/` | `ws` game server, and the static file server for the built UI |
 | `@taki/shared` | `shared/` | shared TypeScript types |
 
-If you change `shared/`, rebuild it (`pnpm --filter @taki/shared build`) so the
+If you change `shared/`, rebuild it (`bun run --filter @taki/shared build`) so the
 other packages pick up the new types.
 
 ## Code style
 
 The repo enforces a specific style (see [`CLAUDE.md`](CLAUDE.md) for the full list):
 
-- **pnpm** only.
+- **Bun** only.
 - Early returns; minimize nesting; `async`/`await` over `.then` chains.
 - **No comments** — use self-descriptive names instead.
 - Booleans prefixed `is`, plurals pluralized, indexes prefixed `i`, elements prefixed `el`.
@@ -46,9 +46,9 @@ The repo enforces a specific style (see [`CLAUDE.md`](CLAUDE.md) for the full li
 Lint and type-check before opening a PR:
 
 ```sh
-pnpm --filter taki check           # svelte-check (type-checks the frontend)
-pnpm --filter taki-backend exec tsc --noEmit
-pnpm --filter taki lint            # eslint
+bun run --filter taki check           # svelte-check (type-checks the frontend)
+bun run --filter taki-backend tsc --noEmit
+bun run --filter taki lint            # eslint
 ```
 
 ## Deploying
@@ -89,7 +89,7 @@ throughout.
 ### App → Cloud Run
 
 ```sh
-cd frontend && pnpm deploy:app
+cd frontend && bun run deploy:app
 ```
 
 This lints, type-checks and builds the site, then runs
@@ -119,7 +119,7 @@ the service-account key — must not.
 
 ### Deploy checklist
 
-- [ ] `pnpm deploy:app` finished; note the Service URL
+- [ ] `bun run deploy:app` finished; note the Service URL
 - [ ] Open the Service URL: the app renders and the console is clean (that proves the same-origin socket connected)
 - [ ] Smoke-test the live site: create a room, join from a second tab, play a card
 

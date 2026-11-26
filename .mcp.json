@@ -5,7 +5,7 @@
       "command": "cmd",
       "args": [
         "/c",
-        "npx",
+        "bunx",
         "-y",
         "chrome-devtools-mcp@latest",
         "--isolated"
